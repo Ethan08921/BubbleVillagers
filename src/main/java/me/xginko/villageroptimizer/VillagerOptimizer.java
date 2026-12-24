@@ -27,10 +27,8 @@ import space.arim.morepaperlib.commands.CommandRegistration;
 import space.arim.morepaperlib.scheduling.GracefulScheduling;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.nio.file.Files;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -39,11 +37,12 @@ import java.util.TreeSet;
 import java.util.jar.JarFile;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 
 public class VillagerOptimizer extends JavaPlugin {
+
+    private static final String FALLBACK_LANG = "en_us";
 
     private static VillagerOptimizer instance;
     private static CommandRegistration commandRegistration;
@@ -128,6 +127,11 @@ public class VillagerOptimizer extends JavaPlugin {
                 .style(Util.PL_STYLE).append(Component.text(" ➤  Loading Config...").style(Util.PL_STYLE))
                 .append(Component.text("                         │").style(Util.PL_STYLE)));
         reloadConfiguration();
+        if (config == null) {
+            logger.error("Fix config.yml and restart the server. Disabling.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
 
         logger.info(Component.text("│              ")
                 .style(Util.PL_STYLE).append(Component.text(" ➤  Loading Translations...").style(Util.PL_STYLE))
@@ -196,7 +200,7 @@ public class VillagerOptimizer extends JavaPlugin {
     }
 
     public static @NotNull LanguageCache getLang(Locale locale) {
-        return getLang(locale.toString().toLowerCase());
+        return getLang(locale.toString().toLowerCase(Locale.ROOT));
     }
 
     public static @NotNull LanguageCache getLang(CommandSender commandSender) {
@@ -204,16 +208,24 @@ public class VillagerOptimizer extends JavaPlugin {
     }
 
     public static @NotNull LanguageCache getLang(String lang) {
-        if (!config.auto_lang) return languageCacheMap.get(config.default_lang.toString().toLowerCase());
-        return languageCacheMap.getOrDefault(lang.replace("-", "_"), languageCacheMap.get(config.default_lang.toString().toLowerCase()));
+        final LanguageCache fallback = languageCacheMap.getOrDefault(
+                config.default_lang.toString().toLowerCase(Locale.ROOT), languageCacheMap.get(FALLBACK_LANG));
+        if (!config.auto_lang) return fallback;
+        return languageCacheMap.getOrDefault(lang.replace("-", "_").toLowerCase(Locale.ROOT), fallback);
     }
 
-    public void reloadPlugin() {
+    /**
+     * Must be called from the main thread (global region thread on Folia).
+     *
+     * @return false if the configuration could not be loaded and the previous one is still in use.
+     */
+    public boolean reloadPlugin() {
+        final boolean success = reloadConfiguration();
         reloadLang(false);
-        reloadConfiguration();
+        return success;
     }
 
-    private void reloadConfiguration() {
+    private boolean reloadConfiguration() {
         try {
             config = new Config();
             if (wrapperCache != null) wrapperCache.cleanUp();
@@ -222,8 +234,10 @@ public class VillagerOptimizer extends JavaPlugin {
             VillagerOptimizerModule.reloadModules();
             syncOptimizedVillagerGlowCleanup();
             config.saveConfig();
+            return true;
         } catch (Exception exception) {
             logger.error("Error during config reload!", exception);
+            return false;
         }
     }
 
@@ -249,19 +263,24 @@ public class VillagerOptimizer extends JavaPlugin {
         try {
             final SortedSet<String> availableLocales = getAvailableTranslations();
             if (!config.auto_lang) {
-                final String defaultLang = config.default_lang.toString().replace("-", "_").toLowerCase();
-                if (!availableLocales.contains(defaultLang))
-                    throw new FileNotFoundException("Could not find any translation file for language '" + config.default_lang + "'");
-                availableLocales.removeIf(localeString -> !localeString.equalsIgnoreCase(defaultLang));
+                String defaultLang = config.default_lang.toString().replace("-", "_").toLowerCase(Locale.ROOT);
+                if (availableLocales.stream().noneMatch(defaultLang::equalsIgnoreCase)) {
+                    logger.warn("Could not find any translation file for language '" + config.default_lang +
+                            "'. Falling back to " + FALLBACK_LANG + ".");
+                    defaultLang = FALLBACK_LANG;
+                }
+                final String onlyLang = defaultLang;
+                availableLocales.removeIf(localeString -> !localeString.equalsIgnoreCase(onlyLang));
             }
-            languageCacheMap = new HashMap<>(availableLocales.size());
+            final Map<String, LanguageCache> loaded = new HashMap<>(availableLocales.size());
             for (String localeString : availableLocales) {
                 if (logFancy) logger.info(Component.text("│                       ").style(Util.PL_STYLE)
                         .append(Component.text("    "+localeString).color(NamedTextColor.WHITE).decorate(TextDecoration.BOLD))
                         .append(Component.text("                            │").style(Util.PL_STYLE)));
                 else logger.info(String.format("Found language file for %s", localeString));
-                languageCacheMap.put(localeString, new LanguageCache(localeString));
+                loaded.put(localeString.toLowerCase(Locale.ROOT), new LanguageCache(localeString));
             }
+            languageCacheMap = loaded;
         } catch (Throwable t) {
             if (logFancy) logger.error(Component.text("│                      ").style(Util.PL_STYLE)
                     .append(Component.text("LANG ERROR").color(NamedTextColor.RED).decorate(TextDecoration.BOLD))
@@ -271,18 +290,23 @@ public class VillagerOptimizer extends JavaPlugin {
     }
 
     private @NotNull SortedSet<String> getAvailableTranslations() {
+        final SortedSet<String> locales = new TreeSet<>();
+        locales.add(FALLBACK_LANG); // Messages must always have something to fall back to
         try (final JarFile pluginJar = new JarFile(getFile())) {
             final File langDirectory = new File(getDataFolder() + "/lang");
             Files.createDirectories(langDirectory.toPath());
-            final Pattern langPattern = Pattern.compile("([a-z]{1,3}_[a-z]{1,3})(\\.yml)", Pattern.CASE_INSENSITIVE);
-            return Stream.concat(pluginJar.stream().map(ZipEntry::getName), Arrays.stream(langDirectory.listFiles()).map(File::getName))
+            // Anchored, so that backups like "en_us_old.yml" are not mistaken for a locale
+            final Pattern langPattern = Pattern.compile("^(?:lang/)?([a-z]{1,3}_[a-z]{1,3})\\.yml$", Pattern.CASE_INSENSITIVE);
+            Stream.concat(
+                            pluginJar.stream().map(ZipEntry::getName).filter(name -> name.startsWith("lang/")),
+                            Arrays.stream(langDirectory.listFiles()).map(File::getName))
                     .map(langPattern::matcher)
                     .filter(Matcher::find)
                     .map(matcher -> matcher.group(1))
-                    .collect(Collectors.toCollection(TreeSet::new));
+                    .forEach(locales::add);
         } catch (Throwable t) {
             logger.error("Failed while searching for available translations!", t);
-            return Collections.emptySortedSet();
         }
+        return locales;
     }
 }

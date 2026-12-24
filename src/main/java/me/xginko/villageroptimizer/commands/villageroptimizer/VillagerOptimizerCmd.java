@@ -81,7 +81,7 @@ public class VillagerOptimizerCmd extends VillagerOptimizerCommand {
                 .append(Component.text("Optimize villagers in a radius").color(NamedTextColor.GRAY))
         );
         KyoriUtil.sendMessage(sender,
-                Component.text("/unoptmizevillagers <blockradius>").color(Util.PL_COLOR)
+                Component.text("/unoptimizevillagers <blockradius>").color(Util.PL_COLOR)
                 .append(Component.text(" - ").color(NamedTextColor.DARK_GRAY))
                 .append(Component.text("Unoptimize villagers in a radius").color(NamedTextColor.GRAY))
         );

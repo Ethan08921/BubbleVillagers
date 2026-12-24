@@ -4,6 +4,7 @@ import me.xginko.villageroptimizer.VillagerOptimizer;
 import me.xginko.villageroptimizer.utils.KyoriUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.jetbrains.annotations.NotNull;
 
@@ -38,7 +39,15 @@ public class LanguageCache {
         if (!this.langFile.exists())
             plugin.saveResource("lang/" + locale + ".yml", false);
         // Finally, load the lang file with YamlConfiguration
-        this.lang = YamlConfiguration.loadConfiguration(this.langFile);
+        this.lang = new YamlConfiguration();
+        boolean readable = true;
+        try {
+            this.lang.load(this.langFile);
+        } catch (IOException | InvalidConfigurationException e) {
+            readable = false;
+            VillagerOptimizer.logger().error("Could not read language file " + this.langFile.getName() +
+                    ". Using built-in messages until it is fixed.", e);
+        }
 
         // General
         this.no_permission = getTranslation("messages.no-permission",
@@ -58,18 +67,18 @@ public class LanguageCache {
                 "<green>Successfully unoptimized villager by using a nametag.");
         // Block
         this.block_optimize_success = getListTranslation("messages.block.optimize-success",
-                "<green>%villagertype% villager successfully optimized using block %blocktype%.");
+                "<green>%vil_profession% villager successfully optimized using block %blocktype%.");
         this.block_on_optimize_cooldown = getListTranslation("messages.block.optimize-on-cooldown",
                 "<gray>You need to wait %time% until you can optimize this villager again.");
         this.block_unoptimize_success = getListTranslation("messages.block.unoptimize-success",
-                "<green>Successfully unoptimized %villagertype% villager by removing %blocktype%.");
+                "<green>Successfully unoptimized %vil_profession% villager by removing %blocktype%.");
         // Workstation
         this.workstation_optimize_success = getListTranslation("messages.workstation.optimize-success",
-                "<green>%villagertype% villager successfully optimized using workstation %blocktype%.");
+                "<green>%vil_profession% villager successfully optimized using workstation %blocktype%.");
         this.workstation_on_optimize_cooldown = getListTranslation("messages.workstation.optimize-on-cooldown",
                 "<gray>You need to wait %time% until you can optimize this villager again.");
         this.workstation_unoptimize_success = getListTranslation("messages.workstation.unoptimize-success",
-                "<green>Successfully unoptimized %villagertype% villager by removing workstation block %blocktype%.");
+                "<green>Successfully unoptimized %vil_profession% villager by removing workstation block %blocktype%.");
         // Activity
         this.activity_optimize_success = getListTranslation("messages.activity.optimized-near-you",
                 "<gray>%amount% villagers close to you were automatically optimized due to high activity.");
@@ -89,6 +98,8 @@ public class LanguageCache {
                 "<red>The radius you entered is not a valid number. Try again.");
         this.command_no_villagers_nearby = getListTranslation("messages.command.no-villagers-nearby",
                 "<gray>Couldn't find any employed villagers within a radius of %radius%.");
+
+        if (!readable) return; // Don't overwrite a file the user still needs to fix
 
         try {
             this.lang.options().copyDefaults(true);

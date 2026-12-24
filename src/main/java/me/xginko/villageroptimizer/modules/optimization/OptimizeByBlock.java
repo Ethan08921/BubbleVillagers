@@ -96,26 +96,33 @@ public class OptimizeByBlock extends VillagerOptimizerModule implements Listener
         if (only_while_sneaking && !player.isSneaking()) return;
 
         final Location blockLoc = placed.getLocation().toCenterLocation();
+        final boolean cooldownBypass = player.hasPermission(Permissions.Bypass.BLOCK_COOLDOWN.get());
         WrappedVillager closestOptimizableVillager = null;
+        boolean closestIsReady = false;
         double closestDistance = Double.MAX_VALUE;
 
         for (Villager villager : blockLoc.getNearbyEntitiesByType(Villager.class, search_radius)) {
             final Villager.Profession profession = villager.getProfession();
             if (profession.equals(Villager.Profession.NONE) || profession.equals(Villager.Profession.NITWIT)) continue;
 
-            final double distance = LocationUtil.relDistance3DSquared(villager.getLocation(), blockLoc);
-            if (distance >= closestDistance) continue;
-
             final WrappedVillager wVillager = wrapperCache.get(villager, WrappedVillager::new);
-            if (wVillager.canOptimize(cooldown_millis)) {
-                closestOptimizableVillager = wVillager;
-                closestDistance = distance;
-            }
+            if (wVillager.isOptimized()) continue;
+
+            // Villagers off cooldown always win over villagers still on cooldown
+            final boolean ready = cooldownBypass || wVillager.canOptimize(cooldown_millis);
+            if (closestIsReady && !ready) continue;
+
+            final double distance = LocationUtil.relDistance3DSquared(villager.getLocation(), blockLoc);
+            if (ready == closestIsReady && distance >= closestDistance) continue;
+
+            closestOptimizableVillager = wVillager;
+            closestIsReady = ready;
+            closestDistance = distance;
         }
 
         if (closestOptimizableVillager == null) return;
 
-        if (closestOptimizableVillager.canOptimize(cooldown_millis) || player.hasPermission(Permissions.Bypass.BLOCK_COOLDOWN.get())) {
+        if (closestIsReady) {
             VillagerOptimizeEvent optimizeEvent = new VillagerOptimizeEvent(
                     closestOptimizableVillager,
                     OptimizationType.BLOCK,
@@ -206,7 +213,7 @@ public class OptimizeByBlock extends VillagerOptimizerModule implements Listener
         }
 
         if (log_enabled) {
-            info(player.getName() + " unoptimized villager using " + Util.toNiceString(broken.getType()) +
+            info(player.getName() + " unoptimized villager using " + Util.toNiceString(broken.getType()) + " at " +
                     LocationUtil.toString(closestOptimizedVillager.villager.getLocation()));
         }
     }

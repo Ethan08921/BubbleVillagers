@@ -5,6 +5,39 @@ All notable changes to BubbleVillagers will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 2026-12-24
+
+### Updated
+- **Minecraft 26.3** - Now built against Paper API `26.3.build.278-stable`, the latest stable release for Paper and Folia. `api-version` stays at `26.1.2`, so 26.1.2 and 26.2 servers keep working. The 26.4.1 beta API compiles without changes.
+- **Dependencies** - bStats `3.2.1`, Caffeine `3.3.1`, MorePaperLib `0.5.3`, JUnit `6.1.3`, MockBukkit `4.134.1` (26.3), and current Maven plugins. Adventure now comes directly from the Paper API.
+- The jar no longer bundles SLF4J or annotation libraries.
+
+### Fixed
+- A YAML mistake in `config.yml` or a language file no longer makes the plugin overwrite that file with defaults.
+- `config.yml` shipped with options the plugin never read. It now lists the real options. Existing config files keep working.
+- `/villageroptimizer reload` and `glow` no longer reload asynchronously, and changed language settings apply on the first reload.
+- An unknown `default-language` falls back to `en_us` instead of causing errors, and backup files in `lang/` no longer break language loading.
+- Regional activity optimization now notifies players, logs the correct numbers, fires `VillagerOptimizeEvent`, and processes chunks on their own region threads (Folia).
+- Automatic chunk and trade hall optimization no longer queue the same villager many times over.
+- Glow outlines are applied and removed once a chunk's entities have actually loaded.
+- Cooldown messages show the remaining time (level up, nametag, block, AntiVillagerLag villagers).
+- Restock messages show the correct time until the next restock.
+- Block optimization now shows the cooldown message, honours the cooldown bypass permission, and skips already optimized villagers.
+- Workstation optimization uses its own cooldown message and recognizes filled cauldrons.
+- Reopening the trade screen during a level up no longer queues another one, and villagers unoptimized mid level up stay unoptimized.
+- Losing a job now fires `VillagerUnoptimizeEvent`, so the glow outline is removed.
+- `/unoptimizevillagers` also restores optimized villagers without a profession.
+- Very large command radii no longer overflow.
+- Kept name tags are also returned in adventure mode.
+- `bubblevillagers.admin` now grants the subcommands, and legacy `villageroptimizer.*` permissions work for the commands.
+- `unoptimizevillagers.max-block-radius` can now be configured.
+- Chunk limit logs say whether the removed villager was optimized.
+- Removed use of APIs marked for removal (`Villager.Profession.valueOf`, old `PlayerLeashEntityEvent` constructor).
+- Release workflow: removed a wrong Fabric API dependency and fixed Modrinth publishing (set the `MODRINTH_PROJECT_ID` repository variable).
+
+### Testing
+- Re-enabled the MockBukkit tests and added regression tests. All pass on the 26.1.2, 26.2 and 26.3 APIs.
+
 ## [2.1.8] - 2026-07-20
 
 ### Fixed

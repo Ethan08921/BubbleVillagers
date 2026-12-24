@@ -76,9 +76,9 @@ public final class PDCWrapperVO extends PDCWrapper {
     @Override
     public long getOptimizeCooldownMillis(long cooldown_millis) {
         if (getLastOptimize() > 0L) {
-            return cooldown_millis - (System.currentTimeMillis() - getLastOptimize());
+            return Math.max(0L, getLastOptimize() + cooldown_millis - System.currentTimeMillis());
         }
-        return cooldown_millis;
+        return 0L;
     }
 
     @Override
@@ -115,8 +115,8 @@ public final class PDCWrapperVO extends PDCWrapper {
 
     @Override
     public long getLevelCooldownMillis(long cooldown_millis) {
-        if (dataContainer.has(Keyring.VillagerOptimizer.LAST_LEVELUP_SYSTIME_MILLIS.getKey(), PersistentDataType.LONG))
-            return System.currentTimeMillis() - (dataContainer.get(Keyring.VillagerOptimizer.LAST_LEVELUP_SYSTIME_MILLIS.getKey(), PersistentDataType.LONG) + cooldown_millis);
-        return cooldown_millis;
+        if (getLastLevelUpTime() > 0L)
+            return Math.max(0L, getLastLevelUpTime() + cooldown_millis - System.currentTimeMillis());
+        return 0L;
     }
 }

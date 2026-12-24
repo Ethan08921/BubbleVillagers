@@ -28,6 +28,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -42,7 +43,7 @@ public class OptimizeByNametag extends VillagerOptimizerModule implements Listen
         super("optimization-methods.nametag-optimization");
         this.nametags = config.getList(configPath + ".names", Arrays.asList("Optimize", "DisableAI"),
                 "Names are case insensitive, capital letters won't matter.")
-                .stream().map(String::toLowerCase).collect(Collectors.toCollection(HashSet::new));
+                .stream().map(name -> name.toLowerCase(Locale.ROOT)).collect(Collectors.toCollection(HashSet::new));
         this.consume_nametag = config.getBoolean(configPath + ".nametags-get-consumed", true,
                 "Enable or disable consumption of the used nametag item.");
         this.cooldown = TimeUnit.SECONDS.toMillis(
@@ -77,7 +78,7 @@ public class OptimizeByNametag extends VillagerOptimizerModule implements Listen
         if (!player.hasPermission(Permissions.Optimize.NAMETAG.get())) return;
 
         final ItemStack usedItem = player.getInventory().getItem(event.getHand());
-        if (usedItem != null && usedItem.getType() != Material.NAME_TAG) return;
+        if (usedItem == null || usedItem.getType() != Material.NAME_TAG) return;
         if (!usedItem.hasItemMeta()) return;
         final ItemMeta meta = usedItem.getItemMeta();
         if (!meta.hasDisplayName()) return;
@@ -85,7 +86,7 @@ public class OptimizeByNametag extends VillagerOptimizerModule implements Listen
         final String nameTagPlainText = ChatColor.stripColor(meta.getDisplayName());
         final WrappedVillager wrapped = wrapperCache.get((Villager) event.getRightClicked(), WrappedVillager::new);
 
-        if (nametags.contains(nameTagPlainText.toLowerCase())) {
+        if (nametags.contains(nameTagPlainText.toLowerCase(Locale.ROOT))) {
             if (wrapped.canOptimize(cooldown) || player.hasPermission(Permissions.Bypass.NAMETAG_COOLDOWN.get())) {
                 VillagerOptimizeEvent optimizeEvent = new VillagerOptimizeEvent(
                         wrapped,
@@ -99,7 +100,7 @@ public class OptimizeByNametag extends VillagerOptimizerModule implements Listen
                 wrapped.setOptimizationType(optimizeEvent.getOptimizationType());
                 wrapped.saveOptimizeTime();
 
-                if (!consume_nametag && player.getGameMode() == GameMode.SURVIVAL) {
+                if (!consume_nametag && player.getGameMode() != GameMode.CREATIVE) {
                     player.getInventory().addItem(usedItem.asOne());
                 }
 
@@ -136,7 +137,7 @@ public class OptimizeByNametag extends VillagerOptimizerModule implements Listen
                 if (!unOptimizeEvent.callEvent()) return;
                 wrapped.setOptimizationType(OptimizationType.NONE);
 
-                if (!consume_nametag && player.getGameMode() == GameMode.SURVIVAL) {
+                if (!consume_nametag && player.getGameMode() != GameMode.CREATIVE) {
                     player.getInventory().addItem(usedItem.asOne());
                 }
 

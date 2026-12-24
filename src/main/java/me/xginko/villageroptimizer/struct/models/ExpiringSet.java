@@ -329,8 +329,8 @@ public final class ExpiringSet<E> extends AbstractSet<E> implements Set<E> {
     @Override
     public boolean removeAll(@NotNull Collection<?> c) {
         boolean changed = false;
-        for (E e : this.cache.asMap().keySet()) {
-            if (remove(e)) {
+        for (Object o : c) {
+            if (remove(o)) {
                 changed = true;
             }
         }

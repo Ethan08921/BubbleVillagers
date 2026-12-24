@@ -41,9 +41,13 @@ public class ReloadSubCmd extends SubCommand {
         }
 
         KyoriUtil.sendMessage(sender, Component.text("Reloading VillagerOptimizer...").color(NamedTextColor.WHITE));
-        VillagerOptimizer.scheduling().asyncScheduler().run(reload -> {
-            VillagerOptimizer.getInstance().reloadPlugin();
-            KyoriUtil.sendMessage(sender, Component.text("Reload complete.").color(NamedTextColor.GREEN));
+        // Reloading touches listeners, worlds and entities, so it must not run async
+        VillagerOptimizer.scheduling().globalRegionalScheduler().run(() -> {
+            if (VillagerOptimizer.getInstance().reloadPlugin()) {
+                KyoriUtil.sendMessage(sender, Component.text("Reload complete.").color(NamedTextColor.GREEN));
+            } else {
+                KyoriUtil.sendMessage(sender, Component.text("Reload failed, check the console.").color(NamedTextColor.RED));
+            }
         });
         return true;
     }

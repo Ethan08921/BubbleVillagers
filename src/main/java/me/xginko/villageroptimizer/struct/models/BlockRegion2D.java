@@ -1,16 +1,10 @@
 package me.xginko.villageroptimizer.struct.models;
 
-import me.xginko.villageroptimizer.VillagerOptimizer;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
-import org.bukkit.entity.Entity;
 
-import java.util.Collection;
-import java.util.Collections;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 public class BlockRegion2D {
 
@@ -83,27 +77,11 @@ public class BlockRegion2D {
                 && location.getZ() <= this.centerZ + this.halfSideLength;
     }
 
-    public CompletableFuture<Collection<Entity>> getEntities() {
-        World world = Bukkit.getWorld(worldUID);
-
-        if (world == null) {
-            // Only way I can imagine this happening would be if the server is using a world manager plugin and unloads
-            // the world during an operation.
-            // Since these plugins are rather common though, we will silently complete with an empty set instead of exceptionally.
-            return CompletableFuture.completedFuture(Collections.emptySet());
-        }
-
-        CompletableFuture<Collection<Entity>> future = new CompletableFuture<>();
-        Location centerLoc = new Location(world, centerX, world.getMinHeight(), centerZ);
-
-        VillagerOptimizer.scheduling().regionSpecificScheduler(centerLoc).run(() -> future.complete(
-                centerLoc.getNearbyEntities(
-                        halfSideLength,
-                        Math.abs(world.getMaxHeight()) + Math.abs(world.getMinHeight()), // World y can be between -64 and 320, we want everything from top to bottom
-                        halfSideLength
-                )));
-
-        return future;
+    public boolean intersectsChunk(int chunkX, int chunkZ) {
+        return  (chunkX << 4) + 15 >= this.centerX - this.halfSideLength
+                && (chunkX << 4) <= this.centerX + this.halfSideLength
+                && (chunkZ << 4) + 15 >= this.centerZ - this.halfSideLength
+                && (chunkZ << 4) <= this.centerZ + this.halfSideLength;
     }
 
     @Override
@@ -111,7 +89,8 @@ public class BlockRegion2D {
         if (null == obj || obj.getClass() != BlockRegion2D.class)
             return false;
         BlockRegion2D blockRegion2D = (BlockRegion2D)obj;
-        return blockRegion2D.worldUID.equals(this.worldUID) && blockRegion2D.centerX == this.centerX && blockRegion2D.centerZ == this.centerZ;
+        return blockRegion2D.worldUID.equals(this.worldUID) && blockRegion2D.centerX == this.centerX && blockRegion2D.centerZ == this.centerZ
+                && blockRegion2D.halfSideLength == this.halfSideLength;
     }
 
     @Override

@@ -55,30 +55,14 @@ public class VillagerChunkLimit extends VillagerOptimizerModule implements Runna
         List<String> defaults = Stream.of(
                 "NONE", "NITWIT", "SHEPHERD", "FISHERMAN", "BUTCHER", "CARTOGRAPHER", "LEATHERWORKER",
                         "FLETCHER", "MASON", "FARMER", "ARMORER", "TOOLSMITH", "WEAPONSMITH", "CLERIC", "LIBRARIAN")
-                .filter(profession -> {
-                    try {
-                        // Make sure no scary warnings appear when creating config defaults
-                        Villager.Profession.valueOf(profession);
-                        return true;
-                    } catch (IllegalArgumentException e) {
-                        return false;
-                    }
-                }).collect(Collectors.toList());
+                .filter(profession -> Util.parseProfession(profession) != null) // No warnings for config defaults
+                .collect(Collectors.toList());
         this.use_whitelist = config.getBoolean(configPath + ".whitelist.enable", false,
                 "Enable if you only want to manage villager counts for certain profession types.");
         this.profession_whitelist = config.getList(configPath + ".whitelist.professions", Arrays.asList("NONE", "NITWIT"),
                         "Professions in this list will not be touched by the chunk limit.")
                 .stream()
-                .map(configuredProfession -> {
-                    try {
-                        return Villager.Profession.valueOf(configuredProfession);
-                    } catch (IllegalArgumentException e) {
-                        warn("(whitelist) Villager profession '" + configuredProfession +
-                                "' not recognized. Make sure you're using the correct profession enums from " +
-                                "https://jd.papermc.io/paper/1.20/org/bukkit/entity/Villager.Profession.html.");
-                        return null;
-                    }
-                })
+                .map(configuredProfession -> parseProfession("whitelist", configuredProfession))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toCollection(HashSet::new));
         this.non_optimized_max_per_chunk = config.getInt(configPath + ".unoptimized.max-per-chunk", 20,
@@ -87,34 +71,25 @@ public class VillagerChunkLimit extends VillagerOptimizerModule implements Runna
                         "Professions that are in the top of the list are going to be scheduled for removal first.\n" +
                         "Use enums from https://jd.papermc.io/paper/1.20/org/bukkit/entity/Villager.Profession.html")
                 .stream()
-                .map(configuredProfession -> {
-                    try {
-                        return Villager.Profession.valueOf(configuredProfession);
-                    } catch (IllegalArgumentException e) {
-                        warn("(unoptimized) Villager profession '" + configuredProfession +
-                             "' not recognized. Make sure you're using the correct profession enums from " +
-                             "https://jd.papermc.io/paper/1.20/org/bukkit/entity/Villager.Profession.html.");
-                        return null;
-                    }
-                })
+                .map(configuredProfession -> parseProfession("unoptimized", configuredProfession))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
         this.optimized_max_per_chunk = config.getInt(configPath + ".optimized.max-per-chunk", 60,
                 "The maximum amount of optimized villagers per chunk.");
         this.optimized_removal_priority = config.getList(configPath + ".optimized.removal-priority", new ArrayList<>(defaults))
                 .stream()
-                .map(configuredProfession -> {
-                    try {
-                        return Villager.Profession.valueOf(configuredProfession);
-                    } catch (IllegalArgumentException e) {
-                        warn("(optimized) Villager profession '" + configuredProfession + "' not recognized. " +
-                             "Make sure you're using the correct profession enums from " +
-                             "https://jd.papermc.io/paper/1.20/org/bukkit/entity/Villager.Profession.html.");
-                        return null;
-                    }
-                })
+                .map(configuredProfession -> parseProfession("optimized", configuredProfession))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
+    }
+
+    private Villager.Profession parseProfession(String list, String configuredProfession) {
+        final Villager.Profession profession = Util.parseProfession(configuredProfession);
+        if (profession == null) {
+            warn("(" + list + ") Villager profession '" + configuredProfession + "' not recognized. " +
+                 "Use profession names from https://jd.papermc.io/paper/org/bukkit/entity/Villager.Profession.html");
+        }
+        return profession;
     }
 
     @Override
@@ -221,7 +196,7 @@ public class VillagerChunkLimit extends VillagerOptimizerModule implements Runna
                 Villager villager = optimized_villagers.get(i);
                 scheduling.entitySpecificScheduler(villager).run(kill -> {
                     villager.remove();
-                    if (log_enabled) info("Removed unoptimized villager with profession '" +
+                    if (log_enabled) info("Removed optimized villager with profession '" +
                             Util.toNiceString(villager.getProfession()) + "' at " + LocationUtil.toString(villager.getLocation()));
                 }, null);
             }

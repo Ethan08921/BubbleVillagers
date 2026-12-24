@@ -56,13 +56,8 @@ public class EnableLeashingVillagers extends VillagerOptimizerModule implements 
 
         event.setCancelled(true); // Cancel the event, so we don't interact with the villager
 
-        // Call event for compatibility with other plugins, constructing non deprecated if available
-        PlayerLeashEntityEvent leashEvent;
-        try {
-            leashEvent = new PlayerLeashEntityEvent(villager, player, player, event.getHand());
-        } catch (Throwable versionIncompatible) {
-            leashEvent = new PlayerLeashEntityEvent(villager, player, player);
-        }
+        // Call event for compatibility with other plugins
+        final PlayerLeashEntityEvent leashEvent = new PlayerLeashEntityEvent(villager, player, player, event.getHand());
 
         // If canceled by any plugin, do nothing
         if (!leashEvent.callEvent()) return;

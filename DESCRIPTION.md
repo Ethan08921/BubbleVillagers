@@ -21,10 +21,10 @@ BubbleVillagers (formerly VillagerOptimizer) is the ultimate solution for server
 - Fully configurable cooldowns and limits
 
 ### 🌍 Universal Compatibility
-- **Minecraft 1.16.5 - 1.21.4+** (actively maintained)
+- **Minecraft 26.1.2+** (actively maintained)
 - **Folia Ready** - Full regionized multithreading support
 - **Paper Optimized** - Built for Paper and its forks
-- **Spigot Compatible** - Works on Spigot servers too
+- **Purpur Compatible** - Works on Paper forks such as Purpur
 
 ### 🎨 User Friendly
 - **6 Languages** included (English, German, Italian, Korean, Russian, Chinese)
@@ -39,22 +39,13 @@ BubbleVillagers (formerly VillagerOptimizer) is the ultimate solution for server
 ### 🔧 Optimization Methods
 
 #### 1️⃣ **Nametag Optimization**
-Simply rename a nametag with the configured text and use it on any villager to toggle optimization on/off.
-- Configurable nametag text
-- Permission-based access control
-- Optional cooldown periods
+Name a villager `Optimize` or `DisableAI` (configurable) with a name tag. Any other name unoptimizes it.
 
-#### 2️⃣ **Block Interaction**
-Right-click villagers with specific blocks (like gold nuggets, emeralds, or custom items) to optimize them.
-- Fully customizable block types
-- Visual and audio feedback
-- Per-player cooldowns
+#### 2️⃣ **Block Optimization**
+Sneak and place a lapis, glowstone or iron block (configurable) next to a villager. Break it to unoptimize.
 
 #### 3️⃣ **Workstation Optimization**
-Automatically optimize villagers when they interact with their workstation blocks.
-- Automatic detection of job sites
-- Seamless optimization
-- Maintains trade restocking
+Sneak and place a villager's workstation. Break it to unoptimize.
 
 #### 4️⃣ **Command-Based Bulk Optimization**
 Optimize or unoptimize entire groups of villagers with simple commands.
@@ -70,7 +61,7 @@ Optimize or unoptimize entire groups of villagers with simple commands.
 ### Commands
 | Command | Description | Aliases |
 |---------|-------------|---------|
-| `/bubblevillagers [reload\|version\|disable]` | Admin control panel | `/bv`, `/vo`, `/villageroptimizer` |
+| `/bubblevillagers [reload\|version\|disable\|glow\|clearglow]` | Admin control panel | `/bv`, `/vo`, `/villageroptimizer` |
 | `/optimizevillagers <radius>` | Optimize villagers in radius | `/optvils`, `/noai`, `/bvopt` |
 | `/unoptimizevillagers <radius>` | Restore villager AI | `/unoptvils`, `/bvunopt` |
 
@@ -91,37 +82,30 @@ bubblevillagers.unoptimize # Unoptimize command (default: op)
 Extensive configuration allows you to customize every aspect:
 
 ```yaml
-# Performance Settings
-optimization:
-  remove-ai: true
-  allow-restocking: true
-  restock-interval: 1200        # 60 seconds (1200 ticks)
+general:
+  default-language: en_us            # en_us, de_de, it_it, ko_kr, ru_ru, zh_cn
+  auto-language: true                # Use the language of the player's client
 
-# Cooldowns (prevents spam)
-cooldowns:
-  optimization: 300               # 5 minutes
-  command-usage: 30               # 30 seconds
+optimization-methods:
+  commands:
+    optimizevillagers:
+      max-block-radius: 100
+      cooldown-seconds: 600
+  nametag-optimization:
+    enable: true
+    names: [Optimize, DisableAI]
+  block-optimization:
+    enable: false
+    materials: [LAPIS_BLOCK, GLOWSTONE, IRON_BLOCK]
+  workstation-optimization:
+    enable: false
 
-# Optimization Methods
-methods:
-  nametag:
-    enabled: true
-    required-name: "Optimize"
-  block:
-    enabled: true
-    allowed-blocks:
-      - GOLD_NUGGET
-      - EMERALD
-  workstation:
-    enabled: true
-
-# Limits
-max-command-radius: 100
-villagers-per-player: 50
-
-# Localization
-language: en_us
+gameplay:
+  restock-optimized-trades:
+    restock-times: [1000, 13000]     # Time of day in ticks
 ```
+
+See the generated `config.yml` for every option.
 
 ---
 
@@ -183,9 +167,9 @@ Upgrading is **seamless**:
 5. **Reload** with `/bv reload` or restart
 
 **Requirements:**
-- Java 17 or higher
-- Paper 1.16.5+ (or compatible fork)
-- Minecraft 1.16.5 - 1.21.4+
+- Java 25 or higher
+- Paper, Folia, Purpur or a compatible fork
+- Minecraft 26.1.2 or newer
 
 ---
 

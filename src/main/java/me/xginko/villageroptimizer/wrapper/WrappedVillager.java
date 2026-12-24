@@ -183,7 +183,7 @@ public class WrappedVillager extends PDCWrapper {
 
     @Override
     public long getLevelCooldownMillis(long cooldown_millis) {
-        long cooldown = cooldown_millis;
+        long cooldown = 0L;
         for (PDCWrapper pdcWrapper : pdcWrappers) {
             cooldown = Math.max(cooldown, pdcWrapper.getLevelCooldownMillis(cooldown_millis));
         }

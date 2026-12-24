@@ -9,7 +9,7 @@ import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.plugin.Plugin;
 
 public class OptimizedVillagerGlowCleanupListener implements Listener {
@@ -28,41 +28,21 @@ public class OptimizedVillagerGlowCleanupListener implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    private void onChunkLoad(ChunkLoadEvent event) {
-        cleanupChunk(event.getChunk());
+    @EventHandler(priority = EventPriority.MONITOR)
+    private void onEntitiesLoad(EntitiesLoadEvent event) {
+        event.getEntities().forEach(this::removeGlow);
     }
 
     private void cleanupChunk(Chunk chunk) {
-        // MockBukkit's Paper schedulers don't integrate with BukkitSchedulerMock ticks,
-        // so region/entity scheduled tasks may never execute in unit tests.
-        if (isMockBukkit()) {
-            for (Entity entity : chunk.getEntities()) {
-                if (!(entity instanceof Villager villager)) continue;
-                if (!villager.isGlowing()) continue;
-
-                WrappedVillager wrapped = VillagerOptimizer.wrappers().get(villager, WrappedVillager::new);
-                if (!wrapped.isOptimized()) continue;
-
-                villager.setGlowing(false);
-            }
-            return;
-        }
-
         VillagerOptimizer.scheduling().regionSpecificScheduler(chunk.getWorld(), chunk.getX(), chunk.getZ()).run(() -> {
-            for (Entity entity : chunk.getEntities()) {
-                if (!(entity instanceof Villager villager)) continue;
-                if (!villager.isGlowing()) continue;
-
-                WrappedVillager wrapped = VillagerOptimizer.wrappers().get(villager, WrappedVillager::new);
-                if (!wrapped.isOptimized()) continue;
-
-                VillagerOptimizer.scheduling().entitySpecificScheduler(villager).run(() -> villager.setGlowing(false), null);
-            }
+            for (Entity entity : chunk.getEntities()) removeGlow(entity);
         });
     }
 
-    private boolean isMockBukkit() {
-        return plugin.getServer().getClass().getName().startsWith("org.mockbukkit.");
+    private void removeGlow(Entity entity) {
+        if (!(entity instanceof Villager villager) || !villager.isGlowing()) return;
+        if (!VillagerOptimizer.wrappers().get(villager, WrappedVillager::new).isOptimized()) return;
+
+        VillagerOptimizer.scheduling().entitySpecificScheduler(villager).run(() -> villager.setGlowing(false), null);
     }
 }

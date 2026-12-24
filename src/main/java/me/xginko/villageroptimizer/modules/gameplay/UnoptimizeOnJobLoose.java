@@ -1,5 +1,6 @@
 package me.xginko.villageroptimizer.modules.gameplay;
 
+import me.xginko.villageroptimizer.events.VillagerUnoptimizeEvent;
 import me.xginko.villageroptimizer.struct.enums.OptimizationType;
 import me.xginko.villageroptimizer.modules.VillagerOptimizerModule;
 import me.xginko.villageroptimizer.wrapper.WrappedVillager;
@@ -35,6 +36,7 @@ public class UnoptimizeOnJobLoose extends VillagerOptimizerModule implements Lis
         if (event.getReason() != VillagerCareerChangeEvent.ChangeReason.LOSING_JOB) return;
         final WrappedVillager wrapped = wrapperCache.get(event.getEntity(), WrappedVillager::new);
         if (wrapped.isOptimized()) {
+            if (!new VillagerUnoptimizeEvent(wrapped, null, wrapped.getOptimizationType()).callEvent()) return;
             wrapped.setOptimizationType(OptimizationType.NONE);
         }
     }

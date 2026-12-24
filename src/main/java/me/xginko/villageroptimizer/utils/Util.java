@@ -4,7 +4,10 @@ import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Chunk;
+import org.bukkit.Keyed;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.entity.Villager;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -31,6 +34,9 @@ public class Util {
         PROFESSION_MAP.put(Material.SMOKER,             Villager.Profession.BUTCHER);
         PROFESSION_MAP.put(Material.LECTERN,            Villager.Profession.LIBRARIAN);
         PROFESSION_MAP.put(Material.CAULDRON,           Villager.Profession.LEATHERWORKER);
+        PROFESSION_MAP.put(Material.WATER_CAULDRON,     Villager.Profession.LEATHERWORKER);
+        PROFESSION_MAP.put(Material.LAVA_CAULDRON,      Villager.Profession.LEATHERWORKER);
+        PROFESSION_MAP.put(Material.POWDER_SNOW_CAULDRON, Villager.Profession.LEATHERWORKER);
         PROFESSION_MAP.put(Material.COMPOSTER,          Villager.Profession.FARMER);
         PROFESSION_MAP.put(Material.GRINDSTONE,         Villager.Profession.WEAPONSMITH);
         PROFESSION_MAP.put(Material.STONECUTTER,        Villager.Profession.MASON);
@@ -50,6 +56,11 @@ public class Util {
 
     public static @Nullable Villager.Profession getWorkstationProfession(@NotNull Material workstation) {
         return PROFESSION_MAP.getOrDefault(workstation, null);
+    }
+
+    public static @Nullable Villager.Profession parseProfession(@NotNull String name) {
+        final NamespacedKey key = NamespacedKey.fromString(name.toLowerCase(Locale.ROOT));
+        return key == null ? null : Registry.VILLAGER_PROFESSION.get(key);
     }
 
     public static boolean isChunkLoaded(@NotNull Chunk chunk) {
@@ -77,6 +88,8 @@ public class Util {
         String name;
         if (input instanceof Enum<?>) {
             name = ((Enum<?>) input).name();
+        } else if (input instanceof Keyed keyed) {
+            name = keyed.getKey().getKey();
         } else {
             name = input.toString();
         }

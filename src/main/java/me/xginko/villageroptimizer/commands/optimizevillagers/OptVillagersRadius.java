@@ -71,7 +71,7 @@ public class OptVillagersRadius extends VillagerOptimizerCommand {
         try {
             final int specifiedRadius = Integer.parseInt(args[0]);
             // Turn negative numbers into positive ones
-            final int safeRadius = (int) Math.sqrt(specifiedRadius * specifiedRadius);
+            final int safeRadius = specifiedRadius == Integer.MIN_VALUE ? Integer.MAX_VALUE : Math.abs(specifiedRadius);
 
             if (safeRadius == 0) {
                 VillagerOptimizer.getLang(player.locale()).command_radius_invalid

@@ -76,8 +76,11 @@ public class GlowSubCmd extends SubCommand {
 
         final boolean finalNewValue = newValue;
         KyoriUtil.sendMessage(sender, Component.text("Applying glow setting...").color(NamedTextColor.WHITE));
-        VillagerOptimizer.scheduling().asyncScheduler().run(task -> {
-            VillagerOptimizer.getInstance().reloadPlugin();
+        VillagerOptimizer.scheduling().globalRegionalScheduler().run(() -> {
+            if (!VillagerOptimizer.getInstance().reloadPlugin()) {
+                KyoriUtil.sendMessage(sender, Component.text("Reload failed, check the console.").color(NamedTextColor.RED));
+                return;
+            }
             KyoriUtil.sendMessage(sender,
                     Component.text("Optimized villager glow is now ")
                             .color(NamedTextColor.GRAY)

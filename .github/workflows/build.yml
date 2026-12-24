@@ -36,6 +36,10 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    env:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
     
     steps:
     - name: Checkout repository
@@ -66,11 +70,11 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         
     - name: Publish to Modrinth
-      if: env.MODRINTH_TOKEN != ''
+      if: env.MODRINTH_TOKEN != '' && vars.MODRINTH_PROJECT_ID != ''
       uses: Kir-Antipov/mc-publish@v3.3
       with:
-        modrinth-id: YOUR_MODRINTH_PROJECT_ID
-        modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+        modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
+        modrinth-token: ${{ env.MODRINTH_TOKEN }}
         files: target/BubbleVillagers-*.jar
         name: BubbleVillagers ${{ steps.version.outputs.VERSION }}
         version: ${{ steps.version.outputs.VERSION }}
@@ -78,12 +82,9 @@ jobs:
         loaders: |
           paper
           folia
+          purpur
         game-versions: |
-          26.1
-          26.1.1
           26.1.2
-        dependencies: |
-          paper(required){modrinth:P7dR8mSH}
+          26.2
+          26.3
         changelog-file: CHANGELOG.md
-      env:
-        MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}

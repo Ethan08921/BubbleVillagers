@@ -1,6 +1,5 @@
 package me.xginko.villageroptimizer.modules.optimization;
 
-import me.xginko.villageroptimizer.events.VillagerOptimizeEvent;
 import me.xginko.villageroptimizer.modules.VillagerOptimizerModule;
 import me.xginko.villageroptimizer.struct.enums.OptimizationType;
 import me.xginko.villageroptimizer.wrapper.WrappedVillager;
@@ -15,7 +14,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
-import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import space.arim.morepaperlib.scheduling.ScheduledTask;
 
 public class AutoOptimizeChunkPopulation extends VillagerOptimizerModule implements Listener, Runnable {
@@ -62,8 +61,8 @@ public class AutoOptimizeChunkPopulation extends VillagerOptimizerModule impleme
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    private void onChunkLoad(ChunkLoadEvent event) {
+    @EventHandler(priority = EventPriority.MONITOR)
+    private void onEntitiesLoad(EntitiesLoadEvent event) {
         checkChunk(event.getChunk());
     }
 
@@ -91,20 +90,7 @@ public class AutoOptimizeChunkPopulation extends VillagerOptimizerModule impleme
             for (Entity entity : chunk.getEntities()) {
                 if (!(entity instanceof Villager villager)) continue;
 
-                WrappedVillager wrapped = wrapperCache.get(villager, WrappedVillager::new);
-                if (wrapped.isOptimized()) continue;
-
-                VillagerOptimizeEvent optimizeEvent = new VillagerOptimizeEvent(
-                        wrapped,
-                        OptimizationType.COMMAND,
-                        null,
-                        false
-                );
-
-                if (!optimizeEvent.callEvent()) continue;
-
-                wrapped.setOptimizationType(optimizeEvent.getOptimizationType());
-                wrapped.saveOptimizeTime();
+                autoOptimize(wrapperCache.get(villager, WrappedVillager::new), OptimizationType.COMMAND);
             }
         });
     }

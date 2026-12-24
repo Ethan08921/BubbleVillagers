@@ -1,4 +1,5 @@
 package me.xginko.villageroptimizer.commands.villageroptimizer.subcommands;
+import io.papermc.paper.plugin.configuration.PluginMeta;
 import me.xginko.villageroptimizer.VillagerOptimizer;
 import me.xginko.villageroptimizer.commands.SubCommand;
 import me.xginko.villageroptimizer.struct.enums.Permissions;
@@ -9,7 +10,6 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
-import org.bukkit.plugin.PluginDescriptionFile;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,23 +42,11 @@ public class VersionSubCmd extends SubCommand {
             return true;
         }
 
-        String name, version, website, author;
-
-        try {
-            final Object pluginMeta = VillagerOptimizer.getInstance().getClass().getMethod("getPluginMeta").invoke(VillagerOptimizer.getInstance());
-            name = (String) pluginMeta.getClass().getMethod("getName").invoke(pluginMeta);
-            version = (String) pluginMeta.getClass().getMethod("getVersion").invoke(pluginMeta);
-            website = (String) pluginMeta.getClass().getMethod("getWebsite").invoke(pluginMeta);
-            @SuppressWarnings("unchecked")
-            final List<String> authors = (List<String>) pluginMeta.getClass().getMethod("getAuthors").invoke(pluginMeta);
-            author = authors.isEmpty() ? "unknown" : authors.get(0);
-        } catch (Throwable versionIncompatible) {
-            final PluginDescriptionFile pluginYML = VillagerOptimizer.getInstance().getDescription();
-            name = pluginYML.getName();
-            version = pluginYML.getVersion();
-            website = pluginYML.getWebsite();
-            author = pluginYML.getAuthors().isEmpty() ? "unknown" : pluginYML.getAuthors().get(0);
-        }
+        final PluginMeta meta = VillagerOptimizer.getInstance().getPluginMeta();
+        final String name = meta.getName();
+        final String version = meta.getVersion();
+        final String website = meta.getWebsite();
+        final String author = meta.getAuthors().isEmpty() ? "unknown" : meta.getAuthors().get(0);
 
         KyoriUtil.sendMessage(sender, Component.newline()
                 .append(

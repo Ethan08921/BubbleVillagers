@@ -1,6 +1,5 @@
 package me.xginko.villageroptimizer.modules.optimization;
 
-import me.xginko.villageroptimizer.events.VillagerOptimizeEvent;
 import me.xginko.villageroptimizer.modules.VillagerOptimizerModule;
 import me.xginko.villageroptimizer.struct.enums.OptimizationType;
 import me.xginko.villageroptimizer.wrapper.WrappedVillager;
@@ -16,7 +15,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
-import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import space.arim.morepaperlib.scheduling.ScheduledTask;
 
 import java.util.Collection;
@@ -68,8 +67,8 @@ public class AutoOptimizeTradeHallPopulation extends VillagerOptimizerModule imp
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    private void onChunkLoad(ChunkLoadEvent event) {
+    @EventHandler(priority = EventPriority.MONITOR)
+    private void onEntitiesLoad(EntitiesLoadEvent event) {
         scanChunk(event.getChunk());
     }
 
@@ -89,33 +88,23 @@ public class AutoOptimizeTradeHallPopulation extends VillagerOptimizerModule imp
         scheduling.regionSpecificScheduler(chunk.getWorld(), chunk.getX(), chunk.getZ()).run(() -> {
             for (Entity entity : chunk.getEntities()) {
                 if (!(entity instanceof Villager villager)) continue;
-                if (wrapperCache.get(villager, WrappedVillager::new).isOptimized()) continue;
-                checkTradeHallAt(villager.getLocation());
+                if (!needsOptimizing(wrapperCache.get(villager, WrappedVillager::new))) continue;
+                // Checked right away, so the rest of the hall is already queued on the next iteration
+                optimizeTradeHallAt(villager.getLocation());
             }
         });
     }
 
     private void checkTradeHallAt(Location origin) {
-        scheduling.regionSpecificScheduler(origin).run(() -> {
-            Collection<Villager> nearby = origin.getNearbyEntitiesByType(Villager.class, radiusBlocks);
-            if (nearby.size() < population) return;
+        scheduling.regionSpecificScheduler(origin).run(() -> optimizeTradeHallAt(origin));
+    }
 
-            for (Villager villager : nearby) {
-                WrappedVillager wrapped = wrapperCache.get(villager, WrappedVillager::new);
-                if (wrapped.isOptimized()) continue;
+    private void optimizeTradeHallAt(Location origin) {
+        Collection<Villager> nearby = origin.getNearbyEntitiesByType(Villager.class, radiusBlocks);
+        if (nearby.size() < population) return;
 
-                VillagerOptimizeEvent optimizeEvent = new VillagerOptimizeEvent(
-                        wrapped,
-                        OptimizationType.COMMAND,
-                        null,
-                        false
-                );
-
-                if (!optimizeEvent.callEvent()) continue;
-
-                wrapped.setOptimizationType(optimizeEvent.getOptimizationType());
-                wrapped.saveOptimizeTime();
-            }
-        });
+        for (Villager villager : nearby) {
+            autoOptimize(wrapperCache.get(villager, WrappedVillager::new), OptimizationType.COMMAND);
+        }
     }
 }

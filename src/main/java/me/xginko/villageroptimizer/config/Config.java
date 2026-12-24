@@ -33,7 +33,9 @@ public class Config {
             plugin.saveResource("config.yml", false);
         }
         
-        this.config = YamlConfiguration.loadConfiguration(this.configFile);
+        // Fail on broken yaml instead of silently overwriting the user's file with defaults
+        this.config = new YamlConfiguration();
+        this.config.load(this.configFile);
 
         structureConfig();
 
@@ -70,7 +72,10 @@ public class Config {
         config.addDefault("general.support-avl-villagers", false);
         
         config.addDefault("optimization-methods.nametag-optimization.enable", true);
-        config.addDefault("optimization-methods.commands.unoptimizevillagers", true);
+        // Older versions wrote a boolean here, which blocked the max-block-radius option below it
+        if (config.isBoolean("optimization-methods.commands.unoptimizevillagers")) {
+            config.set("optimization-methods.commands.unoptimizevillagers", null);
+        }
 
         config.addDefault("optimization-methods.auto-optimize-chunk-population.enable", false);
         config.addDefault("optimization-methods.auto-optimize-chunk-population.threshold", 20);
@@ -83,9 +88,8 @@ public class Config {
         
         config.addDefault("gameplay.prevent-trading-with-unoptimized.enable", false);
         config.addDefault("gameplay.unoptimize-on-job-loose.enable", true);
-        config.addDefault("gameplay.villagers-can-be-leashed.enable", true);
+        config.addDefault("gameplay.villagers-can-be-leashed.enable", false);
         config.addDefault("gameplay.villagers-spawn-as-adults.enable", false);
-        config.addDefault("gameplay.rename-optimized-villagers.enable", false);
         config.addDefault("gameplay.outline-optimized-villagers.enable", false);
         config.addDefault("gameplay.prevent-entities-from-targeting-optimized.enable", true);
         config.addDefault("gameplay.prevent-damage-to-optimized.enable", true);

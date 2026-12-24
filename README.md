@@ -1,7 +1,7 @@
 # BubbleVillagers
 
 [![Supports Folia](https://img.shields.io/badge/Supports-Folia-blue)](https://papermc.io/software/folia)
-[![Minecraft Version](https://img.shields.io/badge/Minecraft-26.1.x-green)](https://www.minecraft.net/)
+[![Minecraft Version](https://img.shields.io/badge/Minecraft-26.1.2%2B-green)](https://www.minecraft.net/)
 [![Java Version](https://img.shields.io/badge/Java-25-orange)](https://adoptium.net/)
 
 **BubbleVillagers** (formerly VillagerOptimizer) is a powerful performance optimization plugin that helps combat heavy villager lag by allowing players and administrators to optimize their trading halls and villager setups.
@@ -16,12 +16,12 @@
 
 ### 🎮 Multiple Optimization Methods
 1. **Nametag Optimization**: Use nametags on villagers to optimize them
-2. **Block Interaction**: Right-click villagers with specific blocks (configurable)
-3. **Workstation Method**: Interact with villager workstations for optimization
+2. **Block Method**: Place specific blocks (configurable) next to a villager
+3. **Workstation Method**: Place a villager's workstation to optimize it
 4. **Command-Based**: Use commands to optimize villagers in bulk
 
 ### 🌍 Cross-Version Support
-- **Minecraft 26.1.x**: Built and tested against the current stable Paper API
+- **Minecraft 26.1.2 to 26.3**: Built against Paper 26.3, tested on the 26.1.2, 26.2 and 26.3 APIs
 - **Folia Ready**: Fully compatible with Folia's regionized multithreading
 - **Paper Optimized**: Built specifically for Paper and its forks
 
@@ -34,7 +34,7 @@
 
 ## 📋 Requirements
 
-- **Minecraft Version**: 26.1.2
+- **Minecraft Version**: 26.1.2 or newer
 - **Server Software**: Paper, Folia, Purpur, or a compatible Paper fork
 - **Java Version**: Java 25
 
@@ -50,7 +50,7 @@
 
 | Command | Description | Permission | Aliases |
 |---------|-------------|------------|---------|
-| `/villageroptimizer [reload\|version\|disable]` | Admin commands | `bubblevillagers.admin` | `/vo`, `/bv`, `/bubblevillagers` |
+| `/villageroptimizer [reload\|version\|disable\|glow\|clearglow]` | Admin commands | `bubblevillagers.admin` | `/vo`, `/bv`, `/bubblevillagers` |
 | `/optimizevillagers <radius>` | Optimize villagers in radius | `bubblevillagers.optimize` | `/optvils`, `/noai`, `/bvopt` |
 | `/unoptimizevillagers <radius>` | Unoptimize villagers in radius | `bubblevillagers.unoptimize` | `/unoptvils`, `/noaiundo`, `/bvunopt` |
 
@@ -67,7 +67,7 @@
 | Permission | Description | Default |
 |------------|-------------|---------|
 | `bubblevillagers.*` | Access to all features | op |
-| `bubblevillagers.admin` | Admin commands (reload, version, disable) | op |
+| `bubblevillagers.admin` | Admin commands (reload, version, disable, glow, clearglow) | op |
 | `bubblevillagers.optimize` | Use optimization commands | op |
 | `bubblevillagers.unoptimize` | Use unoptimization commands | op |
 
@@ -82,30 +82,30 @@ The plugin maintains backward compatibility with VillagerOptimizer permissions:
 The plugin offers extensive configuration options:
 
 ```yaml
-# Performance Settings
-optimization:
-  remove-ai: true                    # Remove AI from optimized villagers
-  allow-restocking: true             # Allow trade restocking when optimized
-  restock-interval: 1200             # Ticks between restocks (20 = 1 second)
+general:
+  default-language: en_us            # en_us, de_de, it_it, ko_kr, ru_ru, zh_cn
+  auto-language: true                # Use the language of the player's client
 
-# Cooldown Settings
-cooldowns:
-  optimization-cooldown: 300         # Seconds between optimizations
-  command-cooldown: 30               # Seconds between command uses
+optimization-methods:
+  commands:
+    optimizevillagers:
+      max-block-radius: 100
+      cooldown-seconds: 600
+  nametag-optimization:
+    enable: true
+    names: [Optimize, DisableAI]
+  block-optimization:
+    enable: false
+    materials: [LAPIS_BLOCK, GLOWSTONE, IRON_BLOCK]
+  workstation-optimization:
+    enable: false
 
-# Method Settings
-methods:
-  nametag-enabled: true              # Enable nametag optimization
-  block-enabled: true                # Enable block interaction optimization
-  workstation-enabled: true          # Enable workstation optimization
-  
-# Radius Limits
-limits:
-  max-radius: 100                    # Maximum radius for commands
-  
-# Language
-language: en_us                      # Available: en_us, de_de, it_it, ko_kr, ru_ru, zh_cn
+gameplay:
+  restock-optimized-trades:
+    restock-times: [1000, 13000]     # Time of day in ticks
 ```
+
+See the generated `config.yml` for every option.
 
 ## 🌐 Supported Languages
 

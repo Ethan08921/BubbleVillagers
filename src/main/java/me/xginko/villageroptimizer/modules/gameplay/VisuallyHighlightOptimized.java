@@ -7,12 +7,13 @@ import me.xginko.villageroptimizer.VillagerOptimizer;
 import me.xginko.villageroptimizer.wrapper.WrappedVillager;
 import org.bukkit.Chunk;
 import org.bukkit.World;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
-import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 
 public class VisuallyHighlightOptimized extends VillagerOptimizerModule implements Listener {
 
@@ -27,7 +28,9 @@ public class VisuallyHighlightOptimized extends VillagerOptimizerModule implemen
         // Apply glow to already-optimized villagers in currently loaded chunks.
         for (World world : plugin.getServer().getWorlds()) {
             for (Chunk chunk : world.getLoadedChunks()) {
-                glowOptimizedVillagersInChunk(chunk);
+                scheduling.regionSpecificScheduler(world, chunk.getX(), chunk.getZ()).run(() -> {
+                    for (Entity entity : chunk.getEntities()) glowIfOptimized(entity);
+                });
             }
         }
     }
@@ -58,22 +61,17 @@ public class VisuallyHighlightOptimized extends VillagerOptimizerModule implemen
         }, null);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    private void onChunkLoad(ChunkLoadEvent event) {
-        glowOptimizedVillagersInChunk(event.getChunk());
+    @EventHandler(priority = EventPriority.MONITOR)
+    private void onEntitiesLoad(EntitiesLoadEvent event) {
+        event.getEntities().forEach(this::glowIfOptimized);
     }
 
-    private void glowOptimizedVillagersInChunk(Chunk chunk) {
-        for (org.bukkit.entity.Entity entity : chunk.getEntities()) {
-            if (!(entity instanceof Villager villager)) continue;
-            if (villager.isGlowing()) continue;
+    private void glowIfOptimized(Entity entity) {
+        if (!(entity instanceof Villager villager) || villager.isGlowing()) return;
+        if (!VillagerOptimizer.wrappers().get(villager, WrappedVillager::new).isOptimized()) return;
 
-            WrappedVillager wrapped = VillagerOptimizer.wrappers().get(villager, WrappedVillager::new);
-            if (!wrapped.isOptimized()) continue;
-
-            scheduling.entitySpecificScheduler(villager).run(glow -> {
-                if (!villager.isGlowing()) villager.setGlowing(true);
-            }, null);
-        }
+        scheduling.entitySpecificScheduler(villager).run(glow -> {
+            if (!villager.isGlowing()) villager.setGlowing(true);
+        }, null);
     }
 }

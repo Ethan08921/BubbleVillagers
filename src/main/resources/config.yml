@@ -1,126 +1,131 @@
 # BubbleVillagers Configuration
-# https://github.com/xGinko/VillagerOptimizer
+# Professions, materials and damage causes use the Bukkit enum names.
+# Reload with /bubblevillagers reload after editing.
 
-# Plugin Language
-# Available: en_us, de_de, it_it, ko_kr, ru_ru, zh_cn
-language: en_us
+config-version: 1.0
 
-# Performance Settings
-optimization:
-  # Remove AI from optimized villagers (reduces lag significantly)
-  remove-ai: true
-  
-  # Allow optimized villagers to restock their trades
-  allow-restocking: true
-  
-  # Restock interval in ticks (20 ticks = 1 second)
-  # Default: 1200 ticks = 60 seconds = 1 minute
-  restock-interval: 1200
-  
-  # Allow optimized villagers to level up their profession
-  allow-leveling: true
+general:
+  # Used when auto-language is false or no file matches the player's language.
+  # Included: en_us, de_de, it_it, ko_kr, ru_ru, zh_cn
+  default-language: en_us
+  # Show messages in the language of the player's client
+  auto-language: true
+  cache-keep-time-seconds: 30
+  # Read villagers previously optimized by AntiVillagerLag
+  support-avl-villagers: false
 
-# Cooldown Settings (in seconds)
-cooldowns:
-  # Cooldown between optimizing the same villager
-  optimization-cooldown: 300
-  
-  # Cooldown between using optimization commands
-  command-cooldown: 30
+optimization-methods:
+  commands:
+    optimizevillagers:
+      max-block-radius: 100
+      cooldown-seconds: 600
+    unoptimizevillagers:
+      max-block-radius: 100
 
-# Optimization Methods
-methods:
-  # Nametag Optimization
-  nametag:
-    enabled: true
-    # Text required on nametag to optimize/unoptimize
-    required-name: "Optimize"
-    # Consume nametag when used
-    consume-nametag: false
-  
-  # Block Interaction Optimization
-  block:
-    enabled: true
-    # Blocks that can be used to optimize villagers
-    allowed-blocks:
-      - GOLD_NUGGET
-      - EMERALD
-    # Consume block when used
-    consume-block: false
-  
-  # Workstation Optimization
-  workstation:
-    enabled: true
-    # Auto-optimize when villager claims workstation
-    auto-optimize-on-claim: false
+  # Use a name tag with one of these names to optimize, any other name to unoptimize
+  nametag-optimization:
+    enable: true
+    names:
+      - Optimize
+      - DisableAI
+    nametags-get-consumed: true
+    optimize-cooldown-seconds: 600
+    notify-player: true
+    log: false
 
-# Command Settings
-commands:
-  # Maximum radius for /optimizevillagers and /unoptimizevillagers
-  max-radius: 100
-  
-  # Maximum villagers a single player can optimize
-  # Set to -1 for unlimited
-  villagers-per-player: 50
+  # Place one of these blocks next to a villager to optimize, break it to unoptimize
+  block-optimization:
+    enable: false
+    materials:
+      - LAPIS_BLOCK
+      - GLOWSTONE
+      - IRON_BLOCK
+    optimize-cooldown-seconds: 600
+    search-radius-in-blocks: 2.0
+    only-when-sneaking: true
+    notify-player: true
+    log: false
 
-# Messages and Notifications
-notifications:
-  # Show messages when optimizing/unoptimizing
-  show-messages: true
-  
-  # Send action bar messages
-  use-action-bar: true
-  
-  # Play sounds when optimizing
-  play-sounds: true
-  
-  # Sound to play on successful optimization
-  success-sound: ENTITY_EXPERIENCE_ORB_PICKUP
-  
-  # Sound to play on failure
-  fail-sound: ENTITY_VILLAGER_NO
+  # Place a villager's workstation to optimize, break it to unoptimize
+  workstation-optimization:
+    enable: false
+    check-linger-duration-ticks: 100
+    search-radius-in-blocks: 2.0
+    optimize-cooldown-seconds: 600
+    only-when-sneaking: true
+    notify-player: true
+    log: false
 
-# Performance Options
-performance:
-  # Check for updates on startup
-  check-updates: true
-  
-  # Send anonymous statistics to bStats
-  # Help us improve by keeping this enabled!
-  enable-metrics: true
-  
-  # Debug mode (prints extra information to console)
-  debug: false
+  # Optimize all villagers in an area that causes too much activity
+  regional-activity:
+    enable: false
+    check-radius-blocks: 500.0
+    data-keep-time-millis: 10000
+    limits:
+      pathfind-event: 150
+      interact-event: 50
+    notify-players: true
+    log: false
 
-# Advanced Settings
-advanced:
-  # Save optimized villagers to database
-  save-to-database: true
-  
-  # Database save interval in ticks
-  save-interval: 6000
-  
-  # Prevent optimized villagers from despawning
-  prevent-despawn: true
-  
-  # Protection from other plugins
-  protect-from-removal: true
+  auto-optimize-chunk-population:
+    enable: false
+    # Optimize when a chunk has more than this many villagers
+    threshold: 20
+    check-period-ticks: 200
 
-# Integration Settings
-integrations:
-  # WorldGuard integration
-  worldguard:
-    enabled: true
-    # Only allow optimization in specific regions
-    allowed-regions: []
-  
-  # Vault integration for economy
-  vault:
-    enabled: false
-    # Cost to optimize a villager
-    optimize-cost: 0.0
-    # Cost to unoptimize a villager
-    unoptimize-cost: 0.0
+  auto-optimize-trade-hall-population:
+    enable: false
+    # Optimize when at least this many villagers are within radius-blocks
+    population: 20
+    radius-blocks: 16.0
+    check-period-ticks: 200
 
-# DO NOT CHANGE - Configuration version
-config-version: 2
+gameplay:
+  prevent-trading-with-unoptimized:
+    enable: false
+    notify-player: true
+  restock-optimized-trades:
+    # Times of day (0-24000 ticks) at which optimized villagers restock
+    restock-times:
+      - 1000
+      - 13000
+    notify-player: true
+    log: false
+  level-optimized-profession:
+    level-check-cooldown-seconds: 5
+    notify-player: true
+  unoptimize-on-job-loose:
+    enable: true
+  villagers-can-be-leashed:
+    enable: false
+    only-optimized: false
+    log: false
+  villagers-spawn-as-adults:
+    enable: false
+  outline-optimized-villagers:
+    enable: false
+  prevent-entities-from-targeting-optimized:
+    enable: true
+  prevent-damage-to-optimized:
+    enable: true
+    prevent-knockback-from-entity: true
+    # damage-causes-to-cancel is generated on first start with every damage cause
+
+# Removes villagers above the per chunk limit. Use with care, removed villagers are gone!
+villager-chunk-limit:
+  enable: false
+  check-period-in-ticks: 600
+  skip-not-fully-loaded-chunks: true
+  chunk-check-cooldown-seconds: 5
+  log-removals: true
+  whitelist:
+    enable: false
+    # Professions in this list will not be touched by the chunk limit
+    professions:
+      - NONE
+      - NITWIT
+  unoptimized:
+    max-per-chunk: 20
+  optimized:
+    max-per-chunk: 60
+  # Both removal-priority lists are generated on first start

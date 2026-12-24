@@ -68,11 +68,15 @@ public class LevelOptimizedProfession extends VillagerOptimizerModule implements
             if (wVillager.canLevelUp(cooldown_millis)) {
                 if (wVillager.calculateLevel() <= villager.getVillagerLevel()) return;
 
+                // Saved up front so reopening the trade screen can't queue a second level up
+                wVillager.saveLastLevelUp();
+
                 scheduling.entitySpecificScheduler(villager).run(enableAI -> {
                     villager.addPotionEffect(SUPER_SLOWNESS);
                     villager.setAware(true);
                     scheduling.entitySpecificScheduler(villager).runDelayed(disableAI -> {
-                        villager.setAware(false);
+                        // Might have been unoptimized in the meantime
+                        if (wVillager.isOptimized()) villager.setAware(false);
                         wVillager.saveLastLevelUp();
                     }, null, 100L);
                 }, null);

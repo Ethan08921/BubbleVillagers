@@ -92,19 +92,20 @@ public class RestockOptimizedTrades extends VillagerOptimizerModule implements L
         long currentDayTimeTicks = wrapped.currentDayTimeTicks();
 
         long currentDay = currentFullTimeTicks - currentDayTimeTicks;
-        long ticksTillRestock = (24000 + currentDay + restockDayTimes.first()) - currentFullTimeTicks;
+        // Set is in reverse order, so last() is the earliest time of the day
+        long nextRestockFullTime = 24000 + currentDay + restockDayTimes.last();
 
         boolean restocked = false;
 
         for (Long restockDayTime : restockDayTimes) {
             long restockTimeToday = currentDay + restockDayTime;
 
-            if (currentFullTimeTicks < restockTimeToday || lastRestockFullTimeTicks >= restockTimeToday) {
-                ticksTillRestock = Math.min(ticksTillRestock, restockTimeToday - currentFullTimeTicks);
+            if (currentFullTimeTicks < restockTimeToday) {
+                nextRestockFullTime = Math.min(nextRestockFullTime, restockTimeToday);
                 continue;
             }
 
-            if (!restocked) {
+            if (!restocked && lastRestockFullTimeTicks < restockTimeToday) {
                 wrapped.restock();
                 wrapped.saveRestockTime();
                 restocked = true;
@@ -112,6 +113,8 @@ public class RestockOptimizedTrades extends VillagerOptimizerModule implements L
         }
 
         if (!restocked) return;
+
+        final long ticksTillRestock = nextRestockFullTime - currentFullTimeTicks;
 
         if (notify_player) {
             final TextReplacementConfig timeLeft = TextReplacementConfig.builder()

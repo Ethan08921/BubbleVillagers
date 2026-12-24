@@ -94,7 +94,7 @@ public class OptimizeByWorkstation extends VillagerOptimizerModule implements Li
                     WrappedVillager wrapped = wrapperCache.get(villager, WrappedVillager::new);
 
                     Location jobSite = wrapped.getJobSite();
-                    if (jobSite == null || jobSite.getWorld().getUID() != workstationLoc.getWorld().getUID()) return;
+                    if (jobSite == null || !jobSite.getWorld().getUID().equals(workstationLoc.getWorld().getUID())) return;
                     if (LocationUtil.relDistance3DSquared(jobSite, workstationLoc) > 1) return;
 
                     if (!wrapped.canOptimize(cooldown_millis) && !player.hasPermission(Permissions.Bypass.WORKSTATION_COOLDOWN.get())) {
@@ -105,7 +105,7 @@ public class OptimizeByWorkstation extends VillagerOptimizerModule implements Li
                                     .matchLiteral("%time%")
                                     .replacement(Util.formatDuration(Duration.ofMillis(wrapped.getOptimizeCooldownMillis(cooldown_millis))))
                                     .build();
-                            VillagerOptimizer.getLang(player.locale()).nametag_on_optimize_cooldown
+                            VillagerOptimizer.getLang(player.locale()).workstation_on_optimize_cooldown
                                     .forEach(line -> KyoriUtil.sendMessage(player, line.replaceText(timeLeft)));
                         }
 

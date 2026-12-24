@@ -2,7 +2,7 @@ name: BubbleVillagers
 version: '${project.version}'
 main: me.xginko.villageroptimizer.VillagerOptimizer
 authors: [ Ξthan, xGinko ]
-description: Combat heavy villager lag by letting players optimize their trading halls with advanced controls. [Paper/Folia/Purpur 26.1.x]
+description: Combat heavy villager lag by letting players optimize their trading halls with advanced controls. [Paper/Folia/Purpur 26.1.2+]
 website: https://github.com/xGinko/VillagerOptimizer
 api-version: '26.1.2'
 provides:
@@ -13,9 +13,9 @@ folia-supported: true
 
 commands:
   villageroptimizer:
-    usage: /villageroptimizer [reload|version|disable]
+    usage: /villageroptimizer [reload|version|disable|glow|clearglow]
     description: BubbleVillagers admin commands
-    permission: bubblevillagers.admin
+    permission: bubblevillagers.admin;villageroptimizer.admin
     permission-message: You don't have permission to use this command.
     aliases:
       - voptimizer
@@ -25,7 +25,7 @@ commands:
   optimizevillagers:
     usage: /optimizevillagers <blockradius>
     description: Optimize villagers in a radius around you
-    permission: bubblevillagers.optimize
+    permission: bubblevillagers.optimize;villageroptimizer.optimize
     permission-message: You don't have permission to use this command.
     aliases:
       - optvils
@@ -35,7 +35,7 @@ commands:
   unoptimizevillagers:
     usage: /unoptimizevillagers <blockradius>
     description: Unoptimize villagers in a radius around you
-    permission: bubblevillagers.unoptimize
+    permission: bubblevillagers.unoptimize;villageroptimizer.unoptimize
     permission-message: You don't have permission to use this command.
     aliases:
       - unoptvils
@@ -52,13 +52,19 @@ permissions:
       bubblevillagers.optimize: true
       bubblevillagers.unoptimize: true
   bubblevillagers.admin:
-    description: Access to admin commands (reload, version, disable)
+    description: Access to admin commands (reload, version, disable, glow, clearglow)
     default: op
     children:
       villageroptimizer.admin: true
   villageroptimizer.admin:
     description: Legacy permission node for admin commands
     default: op
+    children:
+      villageroptimizer.cmd.reload: true
+      villageroptimizer.cmd.version: true
+      villageroptimizer.cmd.disable: true
+      villageroptimizer.cmd.glow: true
+      villageroptimizer.cmd.clearglow: true
   bubblevillagers.optimize:
     description: Allow running /optimizevillagers command
     default: op

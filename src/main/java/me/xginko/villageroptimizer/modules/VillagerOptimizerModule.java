@@ -3,8 +3,11 @@ package me.xginko.villageroptimizer.modules;
 import com.github.benmanes.caffeine.cache.Cache;
 import me.xginko.villageroptimizer.VillagerOptimizer;
 import me.xginko.villageroptimizer.config.Config;
+import me.xginko.villageroptimizer.events.VillagerOptimizeEvent;
 import me.xginko.villageroptimizer.struct.Disableable;
 import me.xginko.villageroptimizer.struct.Enableable;
+import me.xginko.villageroptimizer.struct.enums.OptimizationType;
+import me.xginko.villageroptimizer.struct.models.ExpiringSet;
 import me.xginko.villageroptimizer.wrapper.WrappedVillager;
 import org.bukkit.entity.Villager;
 import org.reflections.Reflections;
@@ -13,13 +16,18 @@ import space.arim.morepaperlib.scheduling.GracefulScheduling;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
+import java.time.Duration;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 public abstract class VillagerOptimizerModule implements Enableable, Disableable {
 
     private static final Reflections MODULES_PACKAGE = new Reflections(VillagerOptimizerModule.class.getPackage().getName());
     public static final Set<VillagerOptimizerModule> ENABLED_MODULES = new HashSet<>();
+
+    // Optimizing is applied a tick later, so remember what is queued to avoid duplicate events and tasks
+    private static final ExpiringSet<UUID> QUEUED = new ExpiringSet<>(Duration.ofSeconds(1));
 
     public abstract boolean shouldEnable();
 
@@ -63,6 +71,27 @@ public abstract class VillagerOptimizerModule implements Enableable, Disableable
         }
 
         ENABLED_MODULES.forEach(VillagerOptimizerModule::enable);
+    }
+
+    protected boolean needsOptimizing(WrappedVillager wrapped) {
+        return !wrapped.isOptimized() && !QUEUED.contains(wrapped.villager.getUniqueId());
+    }
+
+    /**
+     * Optimizes a villager without a player being involved. Must be called on the thread owning the villager.
+     *
+     * @return true if the villager was queued for optimization.
+     */
+    protected boolean autoOptimize(WrappedVillager wrapped, OptimizationType type) {
+        if (!needsOptimizing(wrapped) || wrapped.villager.isTrading()) return false;
+
+        VillagerOptimizeEvent optimizeEvent = new VillagerOptimizeEvent(wrapped, type, null, false);
+        if (!optimizeEvent.callEvent()) return false;
+
+        QUEUED.add(wrapped.villager.getUniqueId());
+        wrapped.setOptimizationType(optimizeEvent.getOptimizationType());
+        wrapped.saveOptimizeTime();
+        return true;
     }
 
     protected void error(String message, Throwable throwable) {
